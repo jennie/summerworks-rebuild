@@ -57,15 +57,17 @@ body {
 /* ── Progress Bar ────────────────────────────────────── */
 
 .progress-bar {
-  height: 62px;
-  padding: 20px 0;
+  height: 50px;
+  padding: 10px 0;
   margin: 0 auto;
   display: block;
   width: 749px;
   max-width: 100%;
   background: url('/img/timeline_scale.png') no-repeat 0 50%;
+  background-size: contain;
   position: relative;
   z-index: 10;
+  flex-shrink: 0;
 }
 
 .progress-bar .mini-ship {
@@ -308,32 +310,36 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .map-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  flex: 1;
+  position: relative;
+  overflow: hidden;
 }
 
 .map-container img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
 }
 
 .map-prompt {
-  position: relative;
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
   z-index: 100;
   text-align: center;
-  padding: 20px;
+  pointer-events: none;
 }
 
 .map-prompt h3 {
   color: var(--text-white);
   font-size: 28px;
   margin: 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
 .venue-selector {
@@ -343,9 +349,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 20px;
-  margin-top: auto;
-  background: var(--panel-bg);
+  padding: 12px 20px;
+  background: rgba(40, 40, 40, 0.95);
+  border-top: 2px solid var(--viewport-border);
 }
 
 .venue-selector .venue-arrow {
@@ -376,15 +382,15 @@ body {
 }
 
 .venue-display .venue-thumb {
-  width: 180px;
-  height: 120px;
+  width: 150px;
+  height: 100px;
   object-fit: cover;
   border: 2px solid var(--viewport-border);
 }
 
 .submit-rooms {
   display: block;
-  margin: 16px auto;
+  margin: 8px auto;
   padding: 12px 40px;
   font-size: 22px;
   background: var(--accent-orange);
