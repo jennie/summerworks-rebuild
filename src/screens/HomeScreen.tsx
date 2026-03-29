@@ -10,7 +10,7 @@ export function HomeScreen({ onStart }: HomeScreenProps) {
   return (
     <div className="home-screen">
       <div className="presents">Dames Making Games presents</div>
-      <img src="/img/euphrates_logo.png" alt="Euphrates" className="title-logo" />
+      <img src="/img/summerworks_logo.jpg" alt="SummerWorks" className="title-logo" />
       <h1 className="title">SummerWorks Adventure</h1>
       <ul className="title-menu">
         <li>
@@ -19,7 +19,7 @@ export function HomeScreen({ onStart }: HomeScreenProps) {
           </a>
         </li>
         <li className="small">
-          <a onClick={() => play('/music/intro_song.mp3')}>
+          <a onClick={() => play('/music/summerworkstheme.mp3')}>
             …stay home
           </a>
         </li>

@@ -1,11 +1,9 @@
-import { useEffect } from 'react'
-import { useAudio } from '../hooks/useAudio'
 import type { Game } from '../engine/types'
 
-const ORDINALS: Record<number, string> = {
-  1: 'first', 2: 'second', 3: 'third', 4: 'fourth',
-  5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth',
-  9: 'ninth', 10: 'tenth', 11: 'eleventh', 12: 'twelfth',
+const DAY_LABELS: Record<number, string> = {
+  1: 'Day 1', 2: 'Day 2', 3: 'Day 3', 4: 'Day 4',
+  5: 'Day 5', 6: 'Day 6', 7: 'Day 7', 8: 'Day 8',
+  9: 'Day 9', 10: 'Day 10', 11: 'Day 11', 12: 'Final Day',
 }
 
 interface NewGenerationScreenProps {
@@ -15,28 +13,19 @@ interface NewGenerationScreenProps {
 }
 
 export function NewGenerationScreen({ game, onContinue, loading }: NewGenerationScreenProps) {
-  const { play, stop } = useAudio()
   const gen = game.generation
-
-  useEffect(() => {
-    if (gen === 1) {
-      play('/music/intro_song.mp3', true)
-    } else {
-      play('/music/gen_transition.mp3', true)
-    }
-    return () => stop()
-  }, [gen, play, stop])
+  const dayLabel = DAY_LABELS[gen] ?? `Day ${gen}`
+  const dateLabel = `August ${gen + 7}`
 
   if (gen === 1) {
     return (
       <div className="viewport">
         <div className="gen-transition">
-          <div className="opening-sequence">
-            <div><img src="/img/opening/intro_earth.png" alt="" /></div>
-          </div>
-          <h1 className="gen-name">You are an Earthborn child.</h1>
+          <img className="gen-image" src="/img/backgrounds/blankstage_v1.png" alt="" />
+          <h1 className="gen-name">Welcome to SummerWorks!</h1>
+          <p className="gen-subtitle">{dateLabel}</p>
           <div className="text-block">
-            <p>The Earth is dying. Your generation ship departs.</p>
+            <p>Ten days of performance. Where will you go first?</p>
           </div>
         </div>
         <div className="hud">
@@ -52,10 +41,11 @@ export function NewGenerationScreen({ game, onContinue, loading }: NewGeneration
     return (
       <div className="viewport">
         <div className="gen-transition">
-          <img className="gen-image" src="/img/salvation.png" alt="" />
-          <h1 className="gen-name">Your destination is in sight…<br />Land ho!</h1>
+          <img className="gen-image" src="/img/backgrounds/blankstage_v1.png" alt="" />
+          <h1 className="gen-name">The festival is almost over...</h1>
+          <p className="gen-subtitle">{dateLabel}</p>
           <div className="text-block">
-            <p>No slurry for dinner tonight.</p>
+            <p>Last chance to catch something extraordinary.</p>
           </div>
         </div>
         <div className="hud">
@@ -67,15 +57,14 @@ export function NewGenerationScreen({ game, onContinue, loading }: NewGeneration
     )
   }
 
-  const ordinal = ORDINALS[gen] ?? `${gen}th`
-
   return (
     <div className="viewport">
       <div className="gen-transition">
-        <img className="gen-image" src="/img/gen_trans_balance.png" alt="" />
-        <h1 className="gen-name">Welcome to the {ordinal} generation.</h1>
+        <img className="gen-image" src="/img/backgrounds/blankstage_v1.png" alt="" />
+        <h1 className="gen-name">{dayLabel}</h1>
+        <p className="gen-subtitle">{dateLabel}</p>
         <div className="text-block">
-          <p>You are a spaceborn child.</p>
+          <p>Another day of SummerWorks awaits.</p>
         </div>
       </div>
       <div className="hud">

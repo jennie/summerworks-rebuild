@@ -14,7 +14,7 @@ export function ProgressBar({ game }: ProgressBarProps) {
     <div className="progress-bar">
       <div className="mini-ship" style={{ marginLeft: `${percentage}%` }}>
         <span className="day">{dateLabel}</span>
-        <img src="/img/timeline_ship.png" alt="" />
+        <img src="/img/logo_timeline.png" alt="" />
       </div>
     </div>
   )
