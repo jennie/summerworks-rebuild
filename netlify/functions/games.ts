@@ -1,6 +1,5 @@
 import type { Context } from '@netlify/functions'
 import {
-  getSql,
   loadGame,
   loadStories,
   loadShows,
@@ -64,15 +63,13 @@ async function handleCreate(req: Request): Promise<Response> {
     return corsError('players must be 1-4', 400)
   }
 
-  const sql = getSql()
   const game = createGame(players)
-  await insertGame(sql, game)
+  await insertGame(game)
   return corsJson(game, 201)
 }
 
 async function handleGet(gameId: string): Promise<Response> {
-  const sql = getSql()
-  const game = await loadGame(sql, gameId)
+  const game = await loadGame(gameId)
   return corsJson(game)
 }
 
@@ -84,15 +81,14 @@ async function handleRooms(req: Request, gameId: string): Promise<Response> {
     return corsError('rooms must be an array of strings', 400)
   }
 
-  const sql = getSql()
   const [game, stories, shows] = await Promise.all([
-    loadGame(sql, gameId),
-    loadStories(sql),
-    loadShows(sql),
+    loadGame(gameId),
+    loadStories(),
+    loadShows(),
   ])
 
   const updated = setRooms(game, rooms, stories, shows)
-  await saveGame(sql, updated)
+  await saveGame(updated)
   return corsJson(updated)
 }
 
@@ -104,36 +100,33 @@ async function handleSelect(req: Request, gameId: string): Promise<Response> {
     return corsError('option must be a positive integer (1-based)', 400)
   }
 
-  const sql = getSql()
   const [game, stories, shows] = await Promise.all([
-    loadGame(sql, gameId),
-    loadStories(sql),
-    loadShows(sql),
+    loadGame(gameId),
+    loadStories(),
+    loadShows(),
   ])
 
   const updated = selectOption(game, option - 1, stories, shows)
-  await saveGame(sql, updated)
+  await saveGame(updated)
   return corsJson(updated)
 }
 
 async function handlePromote(gameId: string): Promise<Response> {
-  const sql = getSql()
   const [game, stories, shows] = await Promise.all([
-    loadGame(sql, gameId),
-    loadStories(sql),
-    loadShows(sql),
+    loadGame(gameId),
+    loadStories(),
+    loadShows(),
   ])
 
   const updated = promote(game, stories, shows)
-  await saveGame(sql, updated)
+  await saveGame(updated)
   return corsJson(updated)
 }
 
 async function handleVenues(gameId: string): Promise<Response> {
-  const sql = getSql()
   const [game, shows] = await Promise.all([
-    loadGame(sql, gameId),
-    loadShows(sql),
+    loadGame(gameId),
+    loadShows(),
   ])
 
   const available = shows.filter(

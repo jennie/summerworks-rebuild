@@ -1,6 +1,3 @@
-import { neon } from '@neondatabase/serverless'
-
-export function getDb() {
-  const sql = neon(process.env.DATABASE_URL!)
-  return sql
-}
+// MongoDB connection is handled in netlify/functions/_shared/db-helpers.ts
+// This file exists as a placeholder for any future client-side database utilities.
+export {}

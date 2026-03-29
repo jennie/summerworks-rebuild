@@ -1,135 +1,135 @@
-import { neon } from '@neondatabase/serverless'
+import { MongoClient, ObjectId } from 'mongodb'
 import type { Game, Story, Show, Square } from '../../../src/engine/types'
 
-export function getSql() {
-  return neon(process.env.DATABASE_URL!)
+let cachedClient: MongoClient | null = null
+
+async function getDb() {
+  if (!cachedClient) {
+    cachedClient = new MongoClient(process.env.MONGODB_URI!)
+    await cachedClient.connect()
+  }
+  return cachedClient.db()
 }
 
-export async function loadGame(
-  sql: ReturnType<typeof neon>,
-  gameId: string,
-): Promise<Game> {
-  const rows = (await sql`SELECT * FROM games WHERE id = ${gameId}`) as Record<string, unknown>[]
-  if (rows.length === 0) throw new Error('Game not found')
-  return rowToGame(rows[0])
+export async function loadGame(gameId: string): Promise<Game> {
+  const db = await getDb()
+  const row = await db.collection('games').findOne({ _id: gameId as unknown as ObjectId })
+  if (!row) throw new Error('Game not found')
+  return docToGame(row)
 }
 
-export async function loadStories(
-  sql: ReturnType<typeof neon>,
-): Promise<Story[]> {
-  const rows = (await sql`SELECT * FROM stories`) as Record<string, unknown>[]
-  return rows.map(rowToStory)
+export async function loadStories(): Promise<Story[]> {
+  const db = await getDb()
+  const rows = await db.collection('stories').find().toArray()
+  return rows.map(docToStory)
 }
 
-export async function loadShows(
-  sql: ReturnType<typeof neon>,
-): Promise<Show[]> {
-  const rows = (await sql`SELECT * FROM shows WHERE valid = true`) as Record<string, unknown>[]
-  return rows.map(rowToShow)
+export async function loadShows(): Promise<Show[]> {
+  const db = await getDb()
+  const rows = await db.collection('shows').find({ valid: true }).toArray()
+  return rows.map(docToShow)
 }
 
-export async function saveGame(
-  sql: ReturnType<typeof neon>,
-  game: Game,
-): Promise<void> {
-  await sql`UPDATE games SET
-    players = ${game.players},
-    names = ${game.names},
-    generation = ${game.generation},
-    round = ${game.round},
-    turn = ${game.turn},
-    square = ${game.square},
-    rooms = ${game.rooms},
-    room = ${game.room},
-    room_history = ${JSON.stringify(game.roomHistory)},
-    story_snapshot = ${game.story ? JSON.stringify(game.story) : null},
-    show_snapshot = ${game.show ? JSON.stringify(game.show) : null},
-    seen_show_ids = ${game.seenShowIds},
-    decisions = ${JSON.stringify(game.decisions)},
-    logemo = ${game.logemo},
-    coopcomp = ${game.coopcomp},
-    flags = ${game.flags},
-    result_blurb = ${game.resultBlurb},
-    roles = ${game.roles ? JSON.stringify(game.roles) : null}
-    WHERE id = ${game.id}`
+export async function saveGame(game: Game): Promise<void> {
+  const db = await getDb()
+  const { id, ...rest } = gameToDoc(game)
+  await db.collection('games').updateOne(
+    { _id: id as unknown as ObjectId },
+    { $set: rest },
+  )
 }
 
-export async function insertGame(
-  sql: ReturnType<typeof neon>,
-  game: Game,
-): Promise<void> {
-  await sql`INSERT INTO games (
-    id, players, names, generation, round, turn, square,
-    rooms, room, room_history, story_snapshot, show_snapshot,
-    seen_show_ids, decisions, logemo, coopcomp, flags,
-    result_blurb, roles, created_at
-  ) VALUES (
-    ${game.id}, ${game.players}, ${game.names},
-    ${game.generation}, ${game.round}, ${game.turn}, ${game.square},
-    ${game.rooms}, ${game.room}, ${JSON.stringify(game.roomHistory)},
-    ${game.story ? JSON.stringify(game.story) : null},
-    ${game.show ? JSON.stringify(game.show) : null},
-    ${game.seenShowIds}, ${JSON.stringify(game.decisions)},
-    ${game.logemo}, ${game.coopcomp}, ${game.flags},
-    ${game.resultBlurb},
-    ${game.roles ? JSON.stringify(game.roles) : null},
-    ${game.createdAt}
-  )`
+export async function insertGame(game: Game): Promise<void> {
+  const db = await getDb()
+  const doc = gameToDoc(game)
+  await db.collection('games').insertOne({ _id: doc.id as unknown as ObjectId, ...doc })
 }
 
-function rowToGame(row: Record<string, unknown>): Game {
+function gameToDoc(game: Game) {
   return {
-    id: row.id as string,
-    players: row.players as number,
-    names: row.names as string[],
-    generation: row.generation as number,
-    round: row.round as number,
-    turn: row.turn as number,
-    square: row.square as Square,
-    rooms: row.rooms as string[],
-    room: (row.room as string) ?? null,
-    roomHistory: (row.room_history ?? []) as string[][],
-    story: (row.story_snapshot as Story) ?? null,
-    show: (row.show_snapshot as Show) ?? null,
-    seenShowIds: (row.seen_show_ids ?? []) as string[],
-    decisions: (row.decisions ?? []) as Game['decisions'],
-    logemo: row.logemo as number,
-    coopcomp: row.coopcomp as number,
-    flags: (row.flags ?? []) as string[],
-    resultBlurb: (row.result_blurb as string) ?? null,
-    roles: (row.roles as Game['roles']) ?? null,
-    createdAt:
-      row.created_at instanceof Date
-        ? (row.created_at as Date).toISOString()
-        : (row.created_at as string),
+    id: game.id,
+    players: game.players,
+    names: game.names,
+    generation: game.generation,
+    round: game.round,
+    turn: game.turn,
+    square: game.square,
+    rooms: game.rooms,
+    room: game.room,
+    roomHistory: game.roomHistory,
+    storySnapshot: game.story,
+    showSnapshot: game.show,
+    seenShowIds: game.seenShowIds,
+    decisions: game.decisions,
+    logemo: game.logemo,
+    coopcomp: game.coopcomp,
+    flags: game.flags,
+    resultBlurb: game.resultBlurb,
+    roles: game.roles,
+    createdAt: game.createdAt,
   }
 }
 
-function rowToStory(row: Record<string, unknown>): Story {
+function docToGame(doc: Record<string, unknown>): Game {
   return {
-    id: row.id as string,
-    generation: row.generation as number,
-    round: row.round as number,
-    room: row.room as string,
-    flags: (row.flags ?? []) as string[],
-    image: row.image as string,
-    logemo: row.logemo as number,
-    coopcomp: row.coopcomp as number,
-    text: row.text as string,
-    options: (row.options ?? []) as Story['options'],
-    tally: (row.tally ?? {}) as Record<string, number>,
+    id: String(doc._id ?? doc.id),
+    players: doc.players as number,
+    names: (doc.names ?? []) as string[],
+    generation: doc.generation as number,
+    round: doc.round as number,
+    turn: doc.turn as number,
+    square: doc.square as Square,
+    rooms: (doc.rooms ?? []) as string[],
+    room: (doc.room as string) ?? null,
+    roomHistory: (doc.roomHistory ?? []) as string[][],
+    story: (doc.storySnapshot as Story) ?? null,
+    show: (doc.showSnapshot as Show) ?? null,
+    seenShowIds: (doc.seenShowIds ?? []) as string[],
+    decisions: (doc.decisions ?? []) as Game['decisions'],
+    logemo: doc.logemo as number,
+    coopcomp: doc.coopcomp as number,
+    flags: (doc.flags ?? []) as string[],
+    resultBlurb: (doc.resultBlurb as string) ?? null,
+    roles: (doc.roles as Game['roles']) ?? null,
+    createdAt: String(doc.createdAt ?? new Date().toISOString()),
   }
 }
 
-function rowToShow(row: Record<string, unknown>): Show {
+function docToStory(doc: Record<string, unknown>): Story {
+  const flags = doc.flags
+  let flagsArr: string[]
+  if (Array.isArray(flags)) {
+    flagsArr = flags as string[]
+  } else if (typeof flags === 'string' && flags) {
+    flagsArr = [flags]
+  } else {
+    flagsArr = []
+  }
+
   return {
-    id: row.id as string,
-    name: row.name as string,
-    description: row.description as string,
-    room: row.room as string,
-    key: (row.key as string) ?? undefined,
-    days: (row.days ?? []) as number[],
-    valid: row.valid as boolean,
+    id: String(doc._id),
+    generation: (doc.generation as number) ?? 0,
+    round: (doc.round as number) ?? 0,
+    room: (doc.room as string) ?? '',
+    flags: flagsArr,
+    image: (doc.image as string) ?? 'img_tbd',
+    logemo: (doc.logemo as number) ?? 0,
+    coopcomp: (doc.coopcomp as number) ?? 0,
+    text: (doc.text as string) ?? '',
+    options: (doc.options ?? []) as Story['options'],
+    tally: (doc.tally ?? {}) as Record<string, number>,
+  }
+}
+
+function docToShow(doc: Record<string, unknown>): Show {
+  return {
+    id: String(doc._id),
+    name: (doc.name as string) ?? '',
+    description: (doc.description as string) ?? '',
+    room: (doc.room as string) ?? '',
+    key: (doc.key as string) ?? undefined,
+    days: (doc.days ?? []) as number[],
+    valid: (doc.valid as boolean) ?? false,
   }
 }
 

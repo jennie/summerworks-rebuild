@@ -1,121 +1,103 @@
-// Usage: npx tsx scripts/import-mongo.ts /path/to/sw_stories.json /path/to/sw_shows.json
+/**
+ * Import stories and shows from JSON files (converted from BSON) into MongoDB.
+ *
+ * Usage:
+ *   MONGODB_URI=mongodb+srv://... npx tsx scripts/import-mongo.ts /path/to/stories.json /path/to/shows.json
+ *
+ * The JSON files should be arrays of documents as produced by:
+ *   python3 -c "import bson,json; ..."
+ */
 
-import { readFileSync } from 'node:fs'
-import { neon } from '@neondatabase/serverless'
-
-interface MongoStoryDoc {
-  _id: { $oid: string } | string
-  generation?: number
-  round?: number
-  room?: string
-  flags?: string | string[]
-  image?: string
-  logemo?: number
-  coopcomp?: number
-  text?: string
-  options?: Array<{
-    text?: string
-    reqFlags?: string[]
-    reqLogemo?: number
-    reqCoopcomp?: number
-    setFlags?: string[]
-    setLogemo?: number
-    setCoopcomp?: number
-    end?: boolean
-  }>
-  tally?: Record<string, number>
-}
-
-interface MongoShowDoc {
-  _id: { $oid: string } | string
-  name?: string
-  description?: string
-  room?: string
-  key?: string
-  days?: number[]
-  valid?: boolean
-}
-
-function extractMongoId(id: { $oid: string } | string): string {
-  return typeof id === 'string' ? id : id.$oid
-}
-
-function normalizeFlags(flags: string | string[] | undefined): string[] {
-  if (!flags) return []
-  if (typeof flags === 'string') return flags ? [flags] : []
-  return flags
-}
+import { MongoClient } from 'mongodb'
+import { readFileSync } from 'fs'
 
 async function main() {
   const [storiesPath, showsPath] = process.argv.slice(2)
 
-  if (!storiesPath || !showsPath) {
-    console.error('Usage: npx tsx scripts/import-mongo.ts <stories.json> <shows.json>')
+  if (!storiesPath) {
+    console.error('Usage: npx tsx scripts/import-mongo.ts <stories.json> [shows.json]')
     process.exit(1)
   }
 
-  const databaseUrl = process.env.DATABASE_URL
-  if (!databaseUrl) {
-    console.error('DATABASE_URL is not set. Provide it via environment or .env file.')
+  const uri = process.env.MONGODB_URI
+  if (!uri) {
+    console.error('MONGODB_URI environment variable is required')
     process.exit(1)
   }
 
-  const sql = neon(databaseUrl)
+  const client = new MongoClient(uri)
+  await client.connect()
+  const db = client.db()
 
-  const storiesRaw: MongoStoryDoc[] = JSON.parse(readFileSync(storiesPath, 'utf-8'))
-  const showsRaw: MongoShowDoc[] = JSON.parse(readFileSync(showsPath, 'utf-8'))
+  // Import stories
+  const storiesRaw = JSON.parse(readFileSync(storiesPath, 'utf-8'))
+  const stories = Array.isArray(storiesRaw) ? storiesRaw : [storiesRaw]
 
-  let storyCount = 0
-  for (const doc of storiesRaw) {
-    const mongoId = extractMongoId(doc._id)
-    const flags = normalizeFlags(doc.flags)
-    const options = JSON.stringify(doc.options ?? [])
-    const tally = JSON.stringify(doc.tally ?? {})
+  for (const story of stories) {
+    // Normalize flags: string -> array
+    if (typeof story.flags === 'string') {
+      story.flags = story.flags ? [story.flags] : []
+    }
 
-    await sql`
-      INSERT INTO stories (mongo_id, generation, round, room, flags, image, logemo, coopcomp, text, options, tally)
-      VALUES (
-        ${mongoId},
-        ${doc.generation ?? 0},
-        ${doc.round ?? 0},
-        ${doc.room ?? ''},
-        ${flags},
-        ${doc.image ?? 'img_tbd'},
-        ${doc.logemo ?? 0},
-        ${doc.coopcomp ?? 0},
-        ${doc.text ?? 'PLACEHOLDER'},
-        ${options}::jsonb,
-        ${tally}::jsonb
-      )
-      ON CONFLICT (mongo_id) DO NOTHING
-    `
-    storyCount++
+    // Normalize option keys from legacy set_flag -> setFlags etc.
+    if (Array.isArray(story.options)) {
+      story.options = story.options.filter(Boolean).map((opt: Record<string, unknown>) => ({
+        text: opt.text ?? '',
+        reqFlags: normalizeStringOrArray(opt.req_flags ?? opt.reqFlags),
+        reqLogemo: asNumber(opt.req_logemo ?? opt.reqLogemo),
+        reqCoopcomp: asNumber(opt.req_coopcomp ?? opt.reqCoopcomp),
+        setFlags: normalizeStringOrArray(opt.set_flags ?? opt.setFlags ?? opt.set_flag),
+        setLogemo: asNumber(opt.set_logemo ?? opt.setLogemo),
+        setCoopcomp: asNumber(opt.set_coopcomp ?? opt.setCoopcomp),
+        end: opt.end ?? undefined,
+      }))
+    }
+
+    story.generation = asNumber(story.generation) ?? 0
+    story.round = asNumber(story.round) ?? 0
+    story.logemo = asNumber(story.logemo) ?? 0
+    story.coopcomp = asNumber(story.coopcomp) ?? 0
   }
 
-  let showCount = 0
-  for (const doc of showsRaw) {
-    const mongoId = extractMongoId(doc._id)
+  const storiesResult = await db.collection('stories').insertMany(stories, { ordered: false }).catch(handleBulkError)
+  console.log(`Imported ${storiesResult?.insertedCount ?? 0} stories`)
 
-    await sql`
-      INSERT INTO shows (mongo_id, name, description, room, key, days, valid)
-      VALUES (
-        ${mongoId},
-        ${doc.name ?? ''},
-        ${doc.description ?? ''},
-        ${doc.room ?? ''},
-        ${doc.key ?? null},
-        ${doc.days ?? []},
-        ${doc.valid ?? false}
-      )
-      ON CONFLICT (mongo_id) DO NOTHING
-    `
-    showCount++
+  // Import shows
+  if (showsPath) {
+    const showsRaw = JSON.parse(readFileSync(showsPath, 'utf-8'))
+    const shows = Array.isArray(showsRaw) ? showsRaw : [showsRaw]
+
+    for (const show of shows) {
+      if (!show.valid && show.name && show.room && show.description) {
+        show.valid = true
+      }
+    }
+
+    const showsResult = await db.collection('shows').insertMany(shows, { ordered: false }).catch(handleBulkError)
+    console.log(`Imported ${showsResult?.insertedCount ?? 0} shows`)
   }
 
-  console.log(`Imported ${storyCount} stories, ${showCount} shows`)
+  await client.close()
+  console.log('Done.')
 }
 
-main().catch((err) => {
-  console.error('Import failed:', err)
-  process.exit(1)
-})
+function normalizeStringOrArray(val: unknown): string[] | undefined {
+  if (Array.isArray(val)) return val as string[]
+  if (typeof val === 'string' && val) return [val]
+  return undefined
+}
+
+function asNumber(val: unknown): number | undefined {
+  if (val == null) return undefined
+  const n = Number(val)
+  return isNaN(n) ? undefined : n
+}
+
+function handleBulkError(err: unknown) {
+  if (err && typeof err === 'object' && 'insertedCount' in err) {
+    return err as { insertedCount: number }
+  }
+  throw err
+}
+
+main()
