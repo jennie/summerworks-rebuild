@@ -1,0 +1,572 @@
+:root {
+  --bg-black: #000;
+  --accent-orange: #fe771f;
+  --accent-orange-light: #f89327;
+  --accent-yellow: #ffcf00;
+  --text-primary: #eee;
+  --text-white: #fff;
+  --text-muted: #8a8a96;
+  --text-dim: #767676;
+  --panel-bg: rgba(0, 0, 0, 0.65);
+  --panel-bg-dark: rgba(0, 0, 0, 0.79);
+  --viewport-border: rgba(247, 147, 39, 0.24);
+  --player-1: #f89327;
+  --player-2: #4e57f1;
+  --player-3: #f52a46;
+  --player-4: #54a632;
+  --option-bg: #131419;
+  --option-bg-hover: #252525;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-black);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  padding-top: 30px;
+}
+
+/* ── Viewport ────────────────────────────────────────── */
+
+.viewport {
+  width: 940px;
+  max-width: 100vw;
+  height: 800px;
+  margin: 0 auto;
+  position: relative;
+  border: 4px solid var(--viewport-border);
+  background: url('/img/backgrounds/bkgrnd_main.png') no-repeat center / cover;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewport.factory { background-image: url('/img/backgrounds/factory.png'); }
+.viewport.greathall { background-image: url('/img/backgrounds/greathall.png'); }
+.viewport.passemuraille { background-image: url('/img/backgrounds/passe_muraille.png'); }
+.viewport.scotiabank { background-image: url('/img/backgrounds/sw_background.png'); }
+.viewport.lowerossington { background-image: url('/img/backgrounds/lower_ossington.png'); }
+.viewport.bar { background-image: url('/img/backgrounds/bar.png'); }
+.viewport.theatrecentre { background-image: url('/img/backgrounds/bkgrnd_default.png'); }
+
+/* ── Progress Bar ────────────────────────────────────── */
+
+.progress-bar {
+  height: 62px;
+  padding: 20px 0;
+  margin: 0 auto;
+  display: block;
+  width: 749px;
+  max-width: 100%;
+  background: url('/img/timeline_scale.png') no-repeat 0 50%;
+  position: relative;
+  z-index: 10;
+}
+
+.progress-bar .mini-ship {
+  position: relative;
+  z-index: 10;
+  width: 155px;
+  transition: margin-left 0.6s ease-out;
+}
+
+.progress-bar .mini-ship .day {
+  display: block;
+  color: var(--accent-yellow);
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+  padding-bottom: 2px;
+  text-transform: uppercase;
+}
+
+.progress-bar .mini-ship img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ── Wayfinder ───────────────────────────────────────── */
+
+.wayfinder {
+  padding: 10px 20px;
+  color: var(--text-muted);
+  background-color: rgba(0, 0, 0, 0.43);
+}
+
+.wayfinder .location {
+  font-size: 34px;
+  line-height: 40px;
+  color: var(--text-white);
+  margin: 0;
+}
+
+.wayfinder small {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.wayfinder h4 {
+  color: var(--text-white);
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+
+/* ── Story Text ──────────────────────────────────────── */
+
+.story-text {
+  color: var(--text-white);
+  padding: 10px 20px;
+  background-color: var(--panel-bg-dark);
+  position: relative;
+  z-index: 10;
+}
+
+.story-text p {
+  font-size: 22px;
+  line-height: 1.5em;
+  margin: 0 0 8px;
+}
+
+/* ── Text Block ──────────────────────────────────────── */
+
+.text-block {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  text-align: center;
+  background-color: rgba(0, 0, 0, 0.56);
+}
+
+.text-block p {
+  color: var(--text-white);
+  margin: 0;
+  font-weight: normal;
+  font-size: 22px;
+  line-height: 40px;
+  padding: 0 20px;
+}
+
+/* ── Options Grid ────────────────────────────────────── */
+
+.options {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  z-index: 100;
+}
+
+.options .option {
+  cursor: pointer;
+  background-color: var(--option-bg);
+  padding: 16px 20px;
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  border: 2px solid transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.options .option:hover {
+  background-color: var(--option-bg-hover);
+  border-color: var(--accent-orange);
+}
+
+.options .option.active,
+.options .option:active {
+  background-color: var(--accent-orange);
+  color: var(--text-white);
+}
+
+.options .option .option-number {
+  color: #444;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+/* ── Result Blurb ────────────────────────────────────── */
+
+.result-blurb {
+  text-align: center;
+  padding: 12px 20px;
+  font-size: 20px;
+  color: var(--accent-orange-light);
+  background-color: var(--panel-bg);
+}
+
+/* ── HUD / Bottom Bar ────────────────────────────────── */
+
+.hud {
+  margin-top: auto;
+  position: relative;
+  z-index: 100;
+}
+
+/* ── Proceed / Continue Button ───────────────────────── */
+
+.proceed {
+  float: right;
+  text-align: right;
+  padding: 10px 60px 10px 20px;
+  height: 46px;
+  line-height: 46px;
+  font-size: 26px;
+  background: transparent url('/img/a_button.png') no-repeat right center;
+  cursor: pointer;
+  color: var(--text-primary);
+  border: none;
+  font-family: inherit;
+}
+
+.proceed:hover {
+  color: var(--text-white);
+}
+
+/* ── Home Screen ─────────────────────────────────────── */
+
+.home-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  text-align: center;
+}
+
+.home-screen .title-logo {
+  max-width: 300px;
+  margin-bottom: 20px;
+}
+
+.home-screen .presents {
+  color: var(--text-primary);
+  font-size: 26px;
+  margin-bottom: 20px;
+}
+
+.home-screen .title {
+  color: var(--text-white);
+  font-size: 48px;
+  margin: 0 0 40px;
+  text-align: center;
+}
+
+.title-menu {
+  list-style: none;
+  margin: 40px 0;
+  padding: 0;
+}
+
+.title-menu li {
+  margin-bottom: 10px;
+}
+
+.title-menu li a {
+  font-size: 46px;
+  padding: 20px 0 20px 80px;
+  line-height: 100px;
+  color: var(--accent-orange);
+  text-decoration: none;
+  display: inline-block;
+  cursor: pointer;
+}
+
+.title-menu li a.selected {
+  background: url('/img/menu_bullet.png') no-repeat left center;
+}
+
+.title-menu li a:hover {
+  color: var(--accent-orange-light);
+}
+
+.title-menu li.small a {
+  font-size: 24px;
+  line-height: 40px;
+  color: var(--text-muted);
+  padding-left: 80px;
+}
+
+.title-menu li.small a:hover {
+  color: var(--text-primary);
+}
+
+/* ── New Round / Map Screen ──────────────────────────── */
+
+.map-screen {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.map-container img {
+  width: 100%;
+  height: auto;
+}
+
+.map-prompt {
+  position: relative;
+  z-index: 100;
+  text-align: center;
+  padding: 20px;
+}
+
+.map-prompt h3 {
+  color: var(--text-white);
+  font-size: 28px;
+  margin: 0;
+}
+
+.venue-selector {
+  position: relative;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  margin-top: auto;
+  background: var(--panel-bg);
+}
+
+.venue-selector .venue-arrow {
+  font-size: 36px;
+  color: var(--accent-orange);
+  cursor: pointer;
+  padding: 10px;
+  user-select: none;
+  border: none;
+  background: none;
+  font-family: inherit;
+}
+
+.venue-selector .venue-arrow:hover {
+  color: var(--accent-orange-light);
+}
+
+.venue-display {
+  text-align: center;
+  min-width: 200px;
+}
+
+.venue-display .venue-name {
+  font-size: 20px;
+  color: var(--text-white);
+  text-transform: capitalize;
+  margin-bottom: 8px;
+}
+
+.venue-display .venue-thumb {
+  width: 180px;
+  height: 120px;
+  object-fit: cover;
+  border: 2px solid var(--viewport-border);
+}
+
+.submit-rooms {
+  display: block;
+  margin: 16px auto;
+  padding: 12px 40px;
+  font-size: 22px;
+  background: var(--accent-orange);
+  color: var(--text-white);
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  position: relative;
+  z-index: 100;
+}
+
+.submit-rooms:hover {
+  background: var(--accent-orange-light);
+}
+
+/* ── New Generation Screen ───────────────────────────── */
+
+.gen-transition {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.gen-transition .gen-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gen-transition .gen-name {
+  color: var(--text-white);
+  font-size: 36px;
+  text-align: center;
+  z-index: 100;
+  position: relative;
+  padding: 20px;
+  margin: 0;
+}
+
+.gen-transition .gen-subtitle {
+  color: var(--text-white);
+  font-size: 22px;
+  text-align: center;
+  z-index: 100;
+  position: relative;
+  padding: 0 20px;
+}
+
+/* ── Opening Sequence ────────────────────────────────── */
+
+.opening-sequence {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 50;
+}
+
+.opening-sequence > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.opening-sequence img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── Done Screen ─────────────────────────────────────── */
+
+.done-screen .show-review {
+  padding: 20px;
+  position: relative;
+  z-index: 10;
+}
+
+.done-screen .show-review p {
+  font-size: 22px;
+  line-height: 1.5em;
+  color: var(--text-white);
+}
+
+.role-review {
+  color: var(--text-white);
+  font-size: 18px;
+  line-height: 1.8em;
+  padding: 10px 20px;
+  background-color: rgba(0, 0, 0, 0.61);
+  position: relative;
+  z-index: 10;
+}
+
+.role-review h4 {
+  color: var(--accent-yellow);
+  margin: 0 0 8px;
+}
+
+.role-review .show-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.role-review .show-list li {
+  padding: 4px 0;
+}
+
+.ending-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.play-again {
+  display: block;
+  margin: 20px auto;
+  padding: 16px 40px;
+  font-size: 22px;
+  background: none;
+  border: none;
+  color: var(--accent-orange);
+  cursor: pointer;
+  font-family: inherit;
+  position: relative;
+  z-index: 100;
+}
+
+.play-again:hover {
+  color: var(--accent-orange-light);
+}
+
+.play-again img {
+  height: 20px;
+  vertical-align: middle;
+  margin: 0 4px;
+}
+
+/* ── New Round Interstitial ──────────────────────────── */
+
+.new-round-interstitial {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.new-round-interstitial h1 {
+  color: var(--accent-yellow);
+  text-align: center;
+}
+
+/* ── Player Colors ───────────────────────────────────── */
+
+.player-1 { color: var(--player-1); }
+.player-2 { color: var(--player-2); }
+.player-3 { color: var(--player-3); }
+.player-4 { color: var(--player-4); }
+
+/* ── Utility ─────────────────────────────────────────── */
+
+.spacer { flex: 1; }
+
+.hidden { display: none; }
